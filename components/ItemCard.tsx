@@ -71,7 +71,7 @@ export default function ItemCard({
 
   return (
     <div
-      draggable
+      draggable={!editing}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", item.id);
         e.dataTransfer.effectAllowed = "move";
@@ -80,19 +80,32 @@ export default function ItemCard({
     >
       {editing && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/60 p-4"
           onClick={commit}
         >
-          <textarea
-            autoFocus
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") commit();
-            }}
-            className="h-[70vh] w-full max-w-2xl whitespace-pre-wrap rounded-lg border border-neutral-700 bg-neutral-900 p-4 text-base text-neutral-100"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-          />
+          <div className="w-full max-w-2xl">
+            <button
+              type="button"
+              className="mb-2 rounded bg-neutral-800 px-3 py-1.5 text-sm text-white"
+              onClick={(e) => {
+                e.stopPropagation();
+                commit();
+              }}
+            >
+              ← 戻る
+            </button>
+            <textarea
+              autoFocus
+              draggable={false}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") commit();
+              }}
+              className="h-[60vh] w-full whitespace-pre-wrap rounded-lg border border-neutral-700 bg-neutral-900 p-4 text-base text-neutral-100"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+          </div>
         </div>
       )}
       {!editing && (
@@ -110,7 +123,7 @@ export default function ItemCard({
           {isMulti && !expanded ? (
             <>
               {lines[0]}
-              <span className="text-neutral-500"> …</span>
+              <span className="text-white"> …</span>
             </>
           ) : (
             displayText

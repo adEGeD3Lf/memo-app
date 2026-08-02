@@ -43,3 +43,6 @@ next-env.d.ts
 # 認証情報・個人データ
 /google OAuth クライアント情報/
 /notionからgdに移行/
+
+.vercel
+.env*

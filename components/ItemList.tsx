@@ -1,22 +1,18 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import type { Category, Item, Urgency } from "@/lib/parser";
 import ItemCard from "./ItemCard";
 import NewItemCard from "./NewItemCard";
 
 const TABS = [
   { key: "schedule", label: "予定" },
-  { key: "tasks", label: "買う物＆やること" },
+  { key: "buy", label: "買う物" },
+  { key: "todo", label: "やること" },
   { key: "memo", label: "その他（メモ）" },
   { key: "done", label: "済" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
-
-const URGENCY_COLUMNS: { value: Category; label: string }[] = [
-  { value: "buy", label: "買う物" },
-  { value: "todo", label: "やること" },
-];
 
 const URGENCY_GROUPS: { value: Urgency; label: string; style: string }[] = [
   { value: "now", label: "すぐ", style: "bg-rose-500/5 border-rose-500/20" },
@@ -43,7 +39,7 @@ export default function ItemList({
   onMove,
   onAddNew,
 }: Props) {
-  const [tab, setTab] = useState<Tab>("tasks");
+  const [tab, setTab] = useState<Tab>("buy");
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   function dropZoneProps(key: string, category: Category, urgency: Urgency) {
@@ -94,7 +90,7 @@ export default function ItemList({
       <div
         key={key}
         {...dropZoneProps(key, category, urgency)}
-        className={`min-h-16 self-start rounded-lg border p-2 ${style} ${
+        className={`min-h-16 w-72 rounded-lg border p-2 ${style} ${
           dragOverKey === key ? "ring-2 ring-neutral-300" : ""
         }`}
       >
@@ -107,6 +103,34 @@ export default function ItemList({
             onAdd={(bodyText) => onAddNew(category, urgency, bodyText)}
           />
           {[...groupItems].sort(byPriorityDesc).map(renderCard)}
+        </div>
+      </div>
+    );
+  }
+
+  function renderUrgencyTab(category: Category, label: string) {
+    const count = items.filter((i) => i.category === category).length;
+    return (
+      <div>
+        <div className="mb-3 flex items-center gap-2">
+          <h2 className="font-bold">{label}</h2>
+          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-xs text-neutral-400">
+            {count}
+          </span>
+        </div>
+        <div className="flex flex-col gap-5">
+          {URGENCY_GROUPS.map((group) =>
+            renderItemGroup(
+              group.value,
+              group.label,
+              group.style,
+              items.filter(
+                (i) => i.category === category && i.urgency === group.value
+              ),
+              category,
+              group.value
+            )
+          )}
         </div>
       </div>
     );
@@ -145,7 +169,7 @@ export default function ItemList({
   const memoItems = items.filter((i) => i.category === "memo");
 
   return (
-    <div>
+    <div style={{ zoom: 1.25 }}>
       <div className="mb-4 flex gap-1 border-b border-neutral-800">
         {TABS.map((t) => (
           <button
@@ -165,49 +189,9 @@ export default function ItemList({
       {tab === "schedule" &&
         renderFlatColumn("予定", "schedule", scheduleItems)}
 
-      {tab === "tasks" && (
-        <div className="flex gap-4 overflow-x-auto pb-4">
-          <div
-            className="grid gap-x-4 gap-y-5"
-            style={{
-              gridTemplateColumns: `repeat(${URGENCY_COLUMNS.length}, 18rem)`,
-            }}
-          >
-            {URGENCY_COLUMNS.map((column) => {
-              const count = items.filter(
-                (i) => i.category === column.value
-              ).length;
-              return (
-                <div key={column.value} className="flex items-center gap-2">
-                  <h2 className="font-bold">{column.label}</h2>
-                  <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-xs text-neutral-400">
-                    {count}
-                  </span>
-                </div>
-              );
-            })}
+      {tab === "buy" && renderUrgencyTab("buy", "買う物")}
 
-            {URGENCY_GROUPS.map((group) => (
-              <Fragment key={group.value}>
-                {URGENCY_COLUMNS.map((column) =>
-                  renderItemGroup(
-                    `${column.value}:${group.value}`,
-                    group.label,
-                    group.style,
-                    items.filter(
-                      (i) =>
-                        i.category === column.value &&
-                        i.urgency === group.value
-                    ),
-                    column.value,
-                    group.value
-                  )
-                )}
-              </Fragment>
-            ))}
-          </div>
-        </div>
-      )}
+      {tab === "todo" && renderUrgencyTab("todo", "やること")}
 
       {tab === "memo" && renderFlatColumn("その他（メモ）", "memo", memoItems)}
 
