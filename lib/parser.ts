@@ -61,19 +61,10 @@ export function serializeItems(items: Item[]): string {
   return items.map((item) => item.rawText).join("\n\n") + "\n";
 }
 
-const ALL_LEADING_KEYWORDS = [
-  "すぐ買う",
-  "すぐかう",
-  "早めに買う",
-  "早めにかう",
-  "買う",
-  "かう",
-  "すぐやる",
-  "早めにやる",
-  "やる",
-  "予定",
-  "済",
-];
+// 先頭の「タイミング＋区分」または「済」「予定」を、間の区切り文字（全角/半角スペース等）
+// の有無に関わらず取り除くための正規表現。例: "早めに買う" "早めに 買う" "早め買う" いずれも対象。
+const LEADING_KEYWORD_PATTERN =
+  /^(?:(?:すぐ|早め(?:に)?)[\s　]*(?:買う|かう|やる)|買う|かう|やる|済|予定)[\s　]*/;
 
 /** rawText先頭にある既存の区分・タイミングキーワードを取り除く */
 function stripLeadingKeyword(text: string): string {
@@ -81,11 +72,10 @@ function stripLeadingKeyword(text: string): string {
   let changed = true;
   while (changed) {
     changed = false;
-    for (const keyword of ALL_LEADING_KEYWORDS) {
-      if (result.startsWith(keyword)) {
-        result = result.slice(keyword.length).trimStart();
-        changed = true;
-      }
+    const stripped = result.replace(LEADING_KEYWORD_PATTERN, "");
+    if (stripped !== result) {
+      result = stripped;
+      changed = true;
     }
   }
   return result;
@@ -93,7 +83,8 @@ function stripLeadingKeyword(text: string): string {
 
 /** カードに表示する、区分・タイミングキーワード・★を取り除いた本文 */
 export function getDisplayText(item: Item): string {
-  return stripLeadingKeyword(item.rawText).replace(/★+/g, "").trimEnd();
+  const withoutStars = item.rawText.replace(/★+/g, "").trim();
+  return stripLeadingKeyword(withoutStars);
 }
 
 const CATEGORY_KEYWORD: Record<Exclude<Category, "memo" | "done" | "schedule">, string> = {
